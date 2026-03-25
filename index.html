@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard de Rentabilidade</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #f4f7f4;
+    min-height: 100vh;
+    color: #1a2e1a;
+    padding: 24px;
+  }
+
+  .dashboard { max-width: 1200px; margin: 0 auto; }
+
+  /* HEADER */
+  .header {
+    text-align: center; margin-bottom: 24px; padding: 28px 20px;
+    background: linear-gradient(135deg, #2e7d32 0%, #43a047 60%, #66bb6a 100%);
+    border-radius: 16px; box-shadow: 0 4px 20px rgba(46,125,50,0.25);
+    position: relative; overflow: hidden;
+  }
+  .header::before {
+    content: ''; position: absolute; top: -60%; left: -40%; width: 180%; height: 220%;
+    background: radial-gradient(ellipse, rgba(255,255,255,0.12) 0%, transparent 65%);
+  }
+  .header h1 { font-size: 26px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #fff; position: relative; }
+  .header p  { font-size: 12px; color: #c8e6c9; margin-top: 5px; font-weight: 400; letter-spacing: 1px; position: relative; }
+
+  /* GRID */
+  .grid   { display: grid; grid-template-columns: 1fr 1fr;       gap: 18px; margin-bottom: 18px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr;   gap: 18px; margin-bottom: 18px; }
+
+  /* CARD */
+  .card {
+    background: #fff;
+    border: 1px solid #c8e6c9;
+    border-radius: 14px; overflow: hidden;
+    box-shadow: 0 2px 10px rgba(46,125,50,0.08);
+    transition: box-shadow 0.2s;
+  }
+  .card:hover { box-shadow: 0 4px 20px rgba(46,125,50,0.15); }
+
+  .card-header {
+    background: linear-gradient(90deg, #388e3c, #4caf50);
+    padding: 11px 18px;
+    font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
+    color: #fff; display: flex; align-items: center; gap: 8px;
+  }
+  .card-header .icon { font-size: 15px; }
+  .card-body { padding: 14px 18px; }
+
+  /* FORM ROWS */
+  .form-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 7px 0; border-bottom: 1px solid #e8f5e9;
+  }
+  .form-row:last-child { border-bottom: none; }
+  .form-row label { font-size: 12px; font-weight: 500; color: #388e3c; flex: 1; }
+
+  .form-row input {
+    width: 155px; padding: 6px 11px;
+    border: 1px solid #a5d6a7; border-radius: 8px;
+    background: #f1f8f1; color: #1b5e20;
+    font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 700;
+    text-align: right; transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .form-row input:focus { outline: none; border-color: #43a047; box-shadow: 0 0 0 3px rgba(67,160,71,0.12); }
+  .form-row input.text-input { text-align: left; }
+
+  .form-row .calc-value {
+    width: 155px; padding: 6px 11px;
+    background: #e8f5e9; border: 1px solid #a5d6a7; border-radius: 8px;
+    color: #2e7d32; font-size: 12px; font-weight: 700; text-align: right;
+  }
+
+  /* RESULT ROWS */
+  .result-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 18px; border-bottom: 1px solid #e8f5e9;
+  }
+  .result-row label { font-size: 12px; color: #388e3c; font-weight: 500; }
+  .result-row .value { font-size: 12px; color: #1b5e20; font-weight: 700; }
+
+  /* BIG RESULTS */
+  .big-results { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; padding: 14px 18px; }
+  .big-result {
+    text-align: center; padding: 14px 10px; border-radius: 12px;
+    background: #f1f8f1; border: 1px solid #c8e6c9;
+    transition: transform 0.15s;
+  }
+  .big-result:hover { transform: scale(1.02); }
+  .big-result .label { font-size: 9px; text-transform: uppercase; letter-spacing: 1px; color: #66bb6a; margin-bottom: 6px; font-weight: 700; }
+  .big-result .amount { font-size: 20px; font-weight: 800; color: #1b5e20; }
+  .big-result .amount.positive { color: #2e7d32; }
+  .big-result .amount.negative { color: #c62828; }
+
+  /* GAUGE */
+  .gauge-container { padding: 14px 18px 10px; }
+  .gauge-bar { display: flex; border-radius: 8px; overflow: hidden; height: 18px; position: relative; margin-bottom: 0; }
+  .gauge-segment { flex-shrink: 0; }
+  .gauge-segment.prejuizo   { background: linear-gradient(90deg, #4a0000, #b71c1c); flex: 5; }
+  .gauge-segment.critica    { background: linear-gradient(90deg, #b71c1c, #e53935); flex: 3; }
+  .gauge-segment.ruim       { background: linear-gradient(90deg, #e53935, #f4511e); flex: 2; }
+  .gauge-segment.media      { background: linear-gradient(90deg, #e65100, #fb8c00); flex: 2; }
+  .gauge-segment.boa        { background: linear-gradient(90deg, #fbc02d, #aed650); flex: 1; }
+  .gauge-segment.excelente  { background: linear-gradient(90deg, #66bb6a, #43a047); flex: 2; }
+  .gauge-segment.otima      { background: linear-gradient(90deg, #43a047, #2e7d32); flex: 2; }
+  .gauge-segment.excepcional{ background: linear-gradient(90deg, #2e7d32, #1b5e20); flex: 3; }
+  .gauge-segment.premium    { background: linear-gradient(90deg, #1b5e20, #003300); flex: 5; }
+  .gauge-pointer {
+    position: absolute; top: -5px; width: 3px; height: 28px; background: #1a2e1a;
+    border-radius: 2px; box-shadow: 0 0 5px rgba(0,0,0,0.35);
+    transition: left 0.8s cubic-bezier(0.34,1.56,0.64,1); z-index: 10;
+  }
+  .gauge-pointer::before {
+    content: ''; position: absolute; top: -6px; left: 50%; transform: translateX(-50%);
+    border-left: 5px solid transparent; border-right: 5px solid transparent;
+    border-top: 7px solid #1a2e1a;
+  }
+  .gauge-ticks { position: relative; height: 18px; margin-bottom: 4px; }
+  .gauge-tick {
+    position: absolute; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
+  }
+  .gauge-tick-line { width: 1px; height: 6px; background: #a5d6a7; }
+  .gauge-tick-val  { font-size: 8px; font-weight: 700; color: #388e3c; white-space: nowrap; }
+  .gauge-names { display: flex; margin-top: 6px; gap: 3px; flex-wrap: nowrap; }
+  .gauge-name {
+    flex: 1; text-align: center; font-size: 8px; font-weight: 700;
+    color: #fff; border-radius: 4px; padding: 3px 1px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0.3px;
+  }
+  .gauge-name.prejuizo   { background: #b71c1c; flex: 5; }
+  .gauge-name.critica    { background: #e53935; flex: 3; }
+  .gauge-name.ruim       { background: #f4511e; flex: 2; }
+  .gauge-name.media      { background: #fb8c00; flex: 2; }
+  .gauge-name.boa        { background: #c8b400; flex: 1; }
+  .gauge-name.excelente  { background: #66bb6a; flex: 2; }
+  .gauge-name.otima      { background: #43a047; flex: 2; }
+  .gauge-name.excepcional{ background: #2e7d32; flex: 3; }
+  .gauge-name.premium    { background: #1b5e20; flex: 5; }
+
+  /* BADGE */
+  .classification { text-align: center; padding: 0 18px 14px; }
+  .badge {
+    display: inline-block; padding: 7px 26px; border-radius: 30px; font-size: 13px;
+    font-weight: 800; letter-spacing: 2px; text-transform: uppercase; transition: all 0.4s;
+  }
+  .badge.prejuizo    { background: linear-gradient(90deg, #4a0000, #b71c1c); color: #fff; box-shadow: 0 3px 14px rgba(183,28,28,0.4); }
+  .badge.critica     { background: linear-gradient(90deg, #b71c1c, #e53935); color: #fff; box-shadow: 0 3px 14px rgba(183,28,28,0.35); }
+  .badge.ruim        { background: linear-gradient(90deg, #e53935, #f4511e); color: #fff; box-shadow: 0 3px 14px rgba(229,57,53,0.35); }
+  .badge.media       { background: linear-gradient(90deg, #e65100, #fb8c00); color: #fff; box-shadow: 0 3px 14px rgba(230,81,0,0.35); }
+  .badge.boa         { background: linear-gradient(90deg, #f9a825, #aed650); color: #fff; box-shadow: 0 3px 14px rgba(249,168,37,0.35); }
+  .badge.excelente   { background: linear-gradient(90deg, #66bb6a, #43a047); color: #fff; box-shadow: 0 3px 14px rgba(102,187,106,0.35); }
+  .badge.otima       { background: linear-gradient(90deg, #43a047, #2e7d32); color: #fff; box-shadow: 0 3px 14px rgba(67,160,71,0.35); }
+  .badge.excepcional { background: linear-gradient(90deg, #2e7d32, #1b5e20); color: #fff; box-shadow: 0 3px 14px rgba(46,125,50,0.4); }
+  .badge.premium     { background: linear-gradient(90deg, #1b5e20, #003300); color: #fff; box-shadow: 0 3px 14px rgba(27,94,32,0.5); }
+
+  .taxa-highlight { background: #fffde7 !important; border-color: #ffe082 !important; }
+  .taxa-highlight input { color: #e65100 !important; border-color: #ffca28 !important; background: #fffde7 !important; }
+
+  /* PIZZA inside grid */
+  .chart-card {
+    background: #fff; border: 1px solid #c8e6c9; border-radius: 14px;
+    overflow: hidden; box-shadow: 0 2px 10px rgba(46,125,50,0.08);
+    display: flex; flex-direction: column;
+  }
+  .chart-inner {
+    display: flex; flex-direction: row; align-items: stretch;
+    gap: 16px; padding: 16px 18px; flex: 1;
+  }
+  .chart-canvas-wrap {
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }}
+  .chart-legend {
+    display: flex; flex-direction: column; gap: 0; flex: 1;
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 10px; border-radius: 7px;
+    background: #f1f8f1; border: 1px solid #c8e6c9;
+    flex: 1; margin-bottom: 5px;
+  }
+  .legend-item:last-child { margin-bottom: 0; }
+  .legend-dot  { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+  .legend-label{ font-size: 11px; color: #2e7d32; font-weight: 600; flex: 1; }
+  .legend-val  { font-size: 11px; color: #1b5e20; font-weight: 700; white-space: nowrap; }
+  .legend-pct  { font-size: 10px; color: #66bb6a; margin-left: 5px; white-space: nowrap; }
+
+  /* FOOTER */
+  .footer {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px;
+    background: #fff; border: 1px solid #c8e6c9; border-radius: 14px;
+    box-shadow: 0 2px 10px rgba(46,125,50,0.08);
+  }
+  .footer-text { font-size: 10px; color: #66bb6a; letter-spacing: 1px; font-weight: 600; }
+  .footer-btns { display: flex; gap: 10px; }
+  .btn-export {
+    display: flex; align-items: center; gap: 7px;
+    padding: 9px 18px; border: none; border-radius: 8px;
+    font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 700;
+    cursor: pointer; letter-spacing: 0.5px; transition: all 0.2s;
+  }
+  .btn-pdf  { background: linear-gradient(90deg, #2e7d32, #43a047); color: #fff; box-shadow: 0 2px 10px rgba(46,125,50,0.3); }
+  .btn-jpeg { background: linear-gradient(90deg, #0277bd, #039be5); color: #fff; box-shadow: 0 2px 10px rgba(2,119,189,0.3); }
+  .btn-export:hover { transform: translateY(-1px); filter: brightness(1.08); }
+  .btn-export:active { transform: translateY(0); }
+
+  /* EXPORT OVERLAY */
+  #exportOverlay {
+    display: none; position: fixed; inset: 0; background: rgba(255,255,255,0.85);
+    z-index: 9999; align-items: center; justify-content: center; flex-direction: column; gap: 14px;
+  }
+  #exportOverlay.active { display: flex; }
+  .overlay-spinner {
+    width: 44px; height: 44px; border: 4px solid #c8e6c9;
+    border-top-color: #2e7d32; border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .overlay-text { font-size: 13px; font-weight: 600; color: #2e7d32; }
+
+  /* PRINT */
+  @media print {
+    @page { size: A4; margin: 10mm 8mm; }
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { background: #f4f7f4 !important; padding: 0 !important; }
+    .footer-btns { display: none !important; }
+    .card, .chart-card, .footer { break-inside: avoid; page-break-inside: avoid; }
+    .grid { gap: 10px !important; margin-bottom: 10px !important; }
+    .header { margin-bottom: 10px !important; }
+  }
+
+  @media (max-width: 900px) {
+    .grid, .grid-3 { grid-template-columns: 1fr; }
+    .big-results { grid-template-columns: 1fr; }
+    body { padding: 12px; }
+    .footer { flex-direction: column; gap: 12px; text-align: center; }
+    .chart-inner { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="dashboard" id="dashboardRoot">
+
+  <div class="header">
+    <h1>Dashboard de Rentabilidade</h1>
+    <p>Análise de Operação Comercial &nbsp;|&nbsp; Ekoquim</p>
+  </div>
+
+  <!-- SEÇÃO 1: 3 colunas -->
+  <div class="grid-3">
+
+    <!-- DADOS -->
+    <div class="card">
+      <div class="card-header"><span class="icon">📋</span> Dados da Operação</div>
+      <div class="card-body">
+        <div class="form-row"><label>Vendedor</label><input type="text" id="vendedor" class="text-input" value="Maria Luiza"></div>
+        <div class="form-row"><label>Cliente</label><input type="text" id="cliente" class="text-input" value="Cadam"></div>
+        <div class="form-row"><label>Produto</label><input type="text" id="produto" class="text-input" value="SHS"></div>
+        <div class="form-row"><label>Qtd. por FCL (Tons)</label><input type="number" id="qtdFCL" value="22.5" step="0.1" oninput="calc()"></div>
+        <div class="form-row"><label>Quantidade de FCLs</label><input type="number" id="numFCL" value="4" step="1" oninput="calc()"></div>
+        <div class="form-row"><label>Quantidade Total</label><div class="calc-value" id="qtdTotal">90</div></div>
+        <div class="form-row"><label>Fornecedor</label><input type="text" id="fornecedor" class="text-input" value="Yihua"></div>
+      </div>
+    </div>
+
+    <!-- VALORES -->
+    <div class="card">
+      <div class="card-header"><span class="icon">💰</span> Valores &amp; Custos (USD)</div>
+      <div class="card-body">
+        <div class="form-row"><label>Custo FOB (USD/unid)</label><input type="number" id="custoFOB" value="965" step="0.01" oninput="calc()"></div>
+        <div class="form-row"><label>Frete por FCL (USD)</label><input type="number" id="freteFCL" value="2850" step="0.01" oninput="calc()"></div>
+        <div class="form-row"><label>Frete Total (USD)</label><div class="calc-value" id="freteTotal">US$ 0.00</div></div>
+        <div class="form-row"><label>Valor CFR (USD/mt)</label><div class="calc-value" id="valorCFR">US$ 0.00</div></div>
+        <div class="form-row"><label>Preço de Venda CFR (USD/unid)</label><input type="number" id="precoVenda" value="1220" step="0.01" oninput="calc()"></div>
+      </div>
+    </div>
+
+    <!-- PRAZOS -->
+    <div class="card">
+      <div class="card-header"><span class="icon">📅</span> Prazos &amp; Custo Financeiro</div>
+      <div class="card-body">
+        <div class="form-row"><label>Prazo Pgto Cliente (dias)</label><input type="number" id="prazoCliente" value="120" step="1" oninput="calc()"></div>
+        <div class="form-row"><label>Prazo Pgto Fornecedor (dias)</label><input type="number" id="prazoFornecedor" value="-15" step="1" oninput="calc()"></div>
+        <div class="form-row"><label>Exposição Financeira (dias)</label><div class="calc-value" id="exposicao">0</div></div>
+        <div class="form-row taxa-highlight"><label>Taxa Mensal (%)</label><input type="number" id="taxaMensal" value="0.5" step="0.1" oninput="calc()"></div>
+        <div class="form-row"><label>Custo Financeiro (USD/mt)</label><div class="calc-value" id="custoFinUnit">US$ 0.00</div></div>
+        <div class="form-row"><label>Outras Despesas (USD/mt)</label><input type="number" id="outrasDespesas" value="0" step="0.01" oninput="calc()"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SEÇÃO 2: 2 colunas -->
+  <div class="grid" style="margin-bottom:18px; align-items:stretch;">
+
+    <!-- PIZZA -->
+    <div class="chart-card">
+      <div class="card-header"><span class="icon">🥧</span> Composição do Custo da Operação</div>
+      <div class="chart-inner">
+        <div class="chart-canvas-wrap">
+          <canvas id="pizzaChart" width="190" height="190"></canvas>
+        </div>
+        <div class="chart-legend" id="chartLegend"></div>
+      </div>
+    </div>
+
+    <!-- RESULTADO -->
+    <div class="card">
+      <div class="card-header"><span class="icon">📊</span> Resultado da Operação</div>
+      <div class="card-body" style="padding:0;">
+        <div class="result-row"><label>Receita Total (USD)</label><span class="value" id="receitaTotal">US$ 0.00</span></div>
+        <div class="result-row"><label>Custo Total (USD)</label><span class="value" id="custoTotal">US$ 0.00</span></div>
+        <div class="result-row"><label>Custo Financeiro Total (USD)</label><span class="value" id="custoFinTotal">US$ 0.00</span></div>
+        <div class="result-row"><label>Outras Despesas Total (USD)</label><span class="value" id="outrasTotal">US$ 0.00</span></div>
+      </div>
+      <div class="big-results">
+        <div class="big-result"><div class="label">Resultado USD</div><div class="amount" id="resultadoUSD">US$ 0.00</div></div>
+        <div class="big-result"><div class="label">Resultado %</div><div class="amount" id="resultadoPct">0.00%</div></div>
+        <div class="big-result"><div class="label">Classificação</div><div class="amount" id="classificacao">-</div></div>
+      </div>
+      <div class="gauge-container">
+        <div class="gauge-bar" id="gaugeBar">
+          <div class="gauge-segment prejuizo"></div>
+          <div class="gauge-segment critica"></div>
+          <div class="gauge-segment ruim"></div>
+          <div class="gauge-segment media"></div>
+          <div class="gauge-segment boa"></div>
+          <div class="gauge-segment excelente"></div>
+          <div class="gauge-segment otima"></div>
+          <div class="gauge-segment excepcional"></div>
+          <div class="gauge-segment premium"></div>
+          <div class="gauge-pointer" id="gaugePointer"></div>
+        </div>
+        <div class="gauge-ticks" id="gaugeTicks"></div>
+        <div class="gauge-names">
+          <div class="gauge-name prejuizo">PREJUÍZO</div>
+          <div class="gauge-name critica">CRÍTICA</div>
+          <div class="gauge-name ruim">RUIM</div>
+          <div class="gauge-name media">MÉDIA</div>
+          <div class="gauge-name boa">BOA</div>
+          <div class="gauge-name excelente">EXCELENTE</div>
+          <div class="gauge-name otima">ÓTIMA</div>
+          <div class="gauge-name excepcional">EXCEPCIONAL</div>
+          <div class="gauge-name premium">PREMIUM</div>
+        </div>
+      </div>
+      <div class="classification"><span class="badge" id="badge">-</span></div>
+    </div>
+
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <span class="footer-text">EKOQUIM &nbsp;|&nbsp; DASHBOARD DE RENTABILIDADE &nbsp;|&nbsp; Taxa financeira: 0,5% a.m.</span>
+    <div class="footer-btns">
+      <button class="btn-export btn-pdf"  onclick="exportDoc('pdf')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        Salvar PDF
+      </button>
+      <button class="btn-export btn-jpeg" onclick="exportDoc('jpeg')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        Salvar JPEG
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- OVERLAY -->
+<div id="exportOverlay">
+  <div class="overlay-spinner"></div>
+  <div class="overlay-text" id="overlayText">Gerando arquivo...</div>
+</div>
+
+<!-- LIBS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script>
+var PIE_COLORS = ['#2e7d32','#0277bd','#e65100','#6a1b9a','#00838f'];
+var PIE_LABELS = ['Custo FOB','Frete','Custo Financeiro','Outras Despesas','Resultado (Margem)'];
+
+function fmt(v){ return 'US$ '+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+function drawPizza(values, receita){
+  var canvas=document.getElementById('pizzaChart');
+  var ctx=canvas.getContext('2d');
+  var W=canvas.width, H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  var total=0;
+  for(var i=0;i<values.length;i++) total+=Math.max(0,values[i]);
+  if(total<=0) return;
+  var cx=W/2, cy=H/2, r=Math.min(W,H)/2-8, iR=r*0.44;
+  var start=-Math.PI/2;
+  for(var i=0;i<values.length;i++){
+    var val=Math.max(0,values[i]);
+    if(val<=0) continue;
+    var slice=(val/total)*2*Math.PI, end=start+slice;
+    ctx.beginPath(); ctx.moveTo(cx,cy);
+    ctx.arc(cx,cy,r,start,end); ctx.closePath();
+    ctx.fillStyle=PIE_COLORS[i]; ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,0.7)'; ctx.lineWidth=2; ctx.stroke();
+    if(slice>0.18){
+      var mid=start+slice/2;
+      var lx=cx+r*0.68*Math.cos(mid), ly=cy+r*0.68*Math.sin(mid);
+      ctx.fillStyle='#fff'; ctx.font='bold 10px Inter,sans-serif';
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(((val/total)*100).toFixed(1)+'%',lx,ly);
+    }
+    start=end;
+  }
+  ctx.beginPath(); ctx.arc(cx,cy,iR,0,2*Math.PI);
+  ctx.fillStyle='#fff'; ctx.fill();
+  ctx.fillStyle='#66bb6a'; ctx.font='bold 10px Inter,sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('RECEITA',cx,cy-11);
+  ctx.fillStyle='#1b5e20'; ctx.font='bold 11px Inter,sans-serif';
+  ctx.fillText(fmt(receita),cx,cy+7);
+}
+
+function updateLegend(values, receita){
+  var legend=document.getElementById('chartLegend');
+  legend.innerHTML='';
+  var total=0;
+  for(var i=0;i<values.length;i++) total+=Math.max(0,values[i]);
+  for(var i=0;i<PIE_LABELS.length;i++){
+    var val=Math.max(0,values[i]);
+    var pct=receita>0?((val/receita)*100).toFixed(1):'0.0';
+    var item=document.createElement('div');
+    item.className='legend-item';
+    item.innerHTML=
+      '<div class="legend-dot" style="background:'+PIE_COLORS[i]+'"></div>'+
+      '<span class="legend-label">'+PIE_LABELS[i]+'</span>'+
+      '<span class="legend-val">'+fmt(val)+'</span>'+
+      '<span class="legend-pct">('+pct+'%)</span>';
+    legend.appendChild(item);
+  }
+}
+
+function calc(){
+  var qtdFCL          = parseFloat(document.getElementById('qtdFCL').value)||0;
+  var numFCL          = parseFloat(document.getElementById('numFCL').value)||0;
+  var qtdTotal        = qtdFCL*numFCL;
+  var custoFOB        = parseFloat(document.getElementById('custoFOB').value)||0;
+  var freteFCL        = parseFloat(document.getElementById('freteFCL').value)||0;
+  var precoVenda      = parseFloat(document.getElementById('precoVenda').value)||0;
+  var prazoCliente    = parseFloat(document.getElementById('prazoCliente').value)||0;
+  var prazoFornecedor = parseFloat(document.getElementById('prazoFornecedor').value)||0;
+  var taxaMensal      = (parseFloat(document.getElementById('taxaMensal').value)||0)/100;
+  var outrasDespesas  = parseFloat(document.getElementById('outrasDespesas').value)||0;
+
+  var freteTotal   = freteFCL*numFCL;
+  var valorCFR     = qtdTotal>0 ? custoFOB+(freteTotal/qtdTotal) : 0;
+  var exposicao    = prazoCliente-prazoFornecedor;
+  var custoFinUnit = valorCFR*taxaMensal*(exposicao/30);
+
+  var receitaTotal  = precoVenda*qtdTotal;
+  var custoFOBTotal = custoFOB*qtdTotal;
+  var custoFinTotal = custoFinUnit*qtdTotal;
+  var outrasTotal   = outrasDespesas*qtdTotal;
+  var custoTotal    = valorCFR*qtdTotal;
+  var resultadoUSD  = receitaTotal-custoTotal-custoFinTotal-outrasTotal;
+  var resultadoPct  = receitaTotal>0 ? (resultadoUSD/receitaTotal)*100 : 0;
+
+  document.getElementById('qtdTotal').textContent      = qtdTotal.toLocaleString('en-US');
+  document.getElementById('freteTotal').textContent    = fmt(freteTotal);
+  document.getElementById('valorCFR').textContent      = fmt(valorCFR);
+  document.getElementById('exposicao').textContent     = exposicao+' dias';
+  document.getElementById('custoFinUnit').textContent  = fmt(custoFinUnit);
+  document.getElementById('receitaTotal').textContent  = fmt(receitaTotal);
+  document.getElementById('custoTotal').textContent    = fmt(custoTotal);
+  document.getElementById('custoFinTotal').textContent = fmt(custoFinTotal);
+  document.getElementById('outrasTotal').textContent   = fmt(outrasTotal);
+
+  var resUSD=document.getElementById('resultadoUSD');
+  resUSD.textContent=resultadoUSD>=0?fmt(resultadoUSD):'('+fmt(Math.abs(resultadoUSD))+')';
+  resUSD.className='amount '+(resultadoUSD>=0?'positive':'negative');
+
+  var resPct=document.getElementById('resultadoPct');
+  resPct.textContent=resultadoPct.toFixed(2)+'%';
+  resPct.className='amount '+(resultadoPct>=0?'positive':'negative');
+
+  var classif,cc;
+  if     (resultadoPct>=15){classif='☆ PREMIUM';      cc='premium';}
+  else if(resultadoPct>=12){classif='★ EXCEPCIONAL';  cc='excepcional';}
+  else if(resultadoPct>=10){classif='▲ ÓTIMA';        cc='otima';}
+  else if(resultadoPct>= 8){classif='✔ EXCELENTE';    cc='excelente';}
+  else if(resultadoPct>= 7){classif='● BOA';          cc='boa';}
+  else if(resultadoPct>= 5){classif='● MÉDIA';        cc='media';}
+  else if(resultadoPct>= 3){classif='■ RUIM';         cc='ruim';}
+  else if(resultadoPct>= 0){classif='☠ CRÍTICA';      cc='critica';}
+  else                     {classif='■ PREJUÍZO';    cc='prejuizo';}
+
+  var ce=document.getElementById('classificacao');
+  ce.textContent=classif;
+  if     (resultadoPct>=10) ce.style.color='#1b5e20';
+  else if(resultadoPct>= 7) ce.style.color='#2e7d32';
+  else if(resultadoPct>= 5) ce.style.color='#fb8c00';
+  else if(resultadoPct>= 3) ce.style.color='#e53935';
+  else                      ce.style.color='#b71c1c';
+  ce.className='amount';
+
+  var b=document.getElementById('badge');
+  b.textContent=classif; b.className='badge '+cc;
+
+  var mp=Math.max(-5,Math.min(resultadoPct,20));
+  document.getElementById('gaugePointer').style.left=((mp+5)/25*100)+'%';
+
+  var pieValues=[custoFOBTotal,freteTotal,custoFinTotal,outrasTotal,Math.max(0,resultadoUSD)];
+  drawPizza(pieValues,receitaTotal);
+  updateLegend(pieValues,receitaTotal);
+}
+
+function showOverlay(txt){ 
+  document.getElementById('overlayText').textContent=txt||'Gerando arquivo...';
+  document.getElementById('exportOverlay').classList.add('active'); 
+}
+function hideOverlay(){ document.getElementById('exportOverlay').classList.remove('active'); }
+
+function getFilename(ext){
+  var prod = document.getElementById('produto').value||'operacao';
+  var cli  = document.getElementById('cliente').value||'cliente';
+  var d    = new Date();
+  var dd   = String(d.getDate()).padStart(2,'0');
+  var mm   = String(d.getMonth()+1).padStart(2,'0');
+  var yy   = d.getFullYear();
+  return 'rentabilidade_'+prod.replace(/\s+/g,'_')+'_'+cli.replace(/\s+/g,'_')+'_'+dd+mm+yy+'.'+ext;
+}
+
+function exportDoc(type){
+  showOverlay(type==='pdf'?'Gerando PDF...':'Gerando imagem JPEG...');
+  document.querySelector('.footer-btns').style.visibility='hidden';
+  setTimeout(function(){
+    var el=document.getElementById('dashboardRoot');
+    html2canvas(el,{
+      scale: 2, useCORS: true, backgroundColor: '#f4f7f4',
+      logging: false, allowTaint: true,
+      width: el.scrollWidth, height: el.scrollHeight,
+      windowWidth: el.scrollWidth, windowHeight: el.scrollHeight
+    }).then(function(canvas){
+      document.querySelector('.footer-btns').style.visibility='visible';
+      if(type==='jpeg'){
+        canvas.toBlob(function(blob){
+          var url=URL.createObjectURL(blob);
+          var a=document.createElement('a');
+          a.href=url; a.download=getFilename('jpg');
+          document.body.appendChild(a); a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          hideOverlay();
+        },'image/jpeg',0.95);
+      } else {
+        var imgData=canvas.toDataURL('image/jpeg',0.95);
+        var pdf=new window.jspdf.jsPDF({
+          orientation: canvas.width>canvas.height?'landscape':'portrait',
+          unit: 'px', format: [canvas.width, canvas.height], compress: true
+        });
+        pdf.addImage(imgData,'JPEG',0,0,canvas.width,canvas.height);
+        pdf.save(getFilename('pdf'));
+        hideOverlay();
+      }
+    }).catch(function(err){
+      document.querySelector('.footer-btns').style.visibility='visible';
+      hideOverlay();
+      alert('Erro ao gerar arquivo. Tente novamente.');
+      console.error(err);
+    });
+  }, 120);
+}
+
+var TICK_VALS = ['<0%','0%','3%','5%','7%','8%','10%','12%','15%','20%+'];
+var TICK_PCTS = [0, 5/25*100, 8/25*100, 10/25*100, 12/25*100, 13/25*100, 15/25*100, 17/25*100, 20/25*100, 100];
+
+function renderTicks(){
+  var container = document.getElementById('gaugeTicks');
+  container.innerHTML = '';
+  for(var i=0; i<TICK_VALS.length; i++){
+    var tick = document.createElement('div');
+    tick.className = 'gauge-tick';
+    tick.style.left = TICK_PCTS[i] + '%';
+    tick.innerHTML = '<div class="gauge-tick-line"></div><div class="gauge-tick-val">'+TICK_VALS[i]+'</div>';
+    container.appendChild(tick);
+  }
+}
+renderTicks();
+
+calc();
+</script>
+</body>
+</html>
